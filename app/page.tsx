@@ -3,9 +3,9 @@
 import { useState, useEffect, useRef } from "react";
 import {
   signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
   signOut,
   onAuthStateChanged,
+  updatePassword,
   type User,
 } from "firebase/auth";
 import {
@@ -42,13 +42,19 @@ export default function HomePage() {
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
 
-  // Login / Register
-  const [isRegister, setIsRegister] = useState(false);
+  // Login
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [shopNameInput, setShopNameInput] = useState("");
   const [loginError, setLoginError] = useState("");
   const [loginLoading, setLoginLoading] = useState(false);
+
+  // Settings menu
+  const [showSettings, setShowSettings] = useState(false);
+  const [showChangePw, setShowChangePw] = useState(false);
+  const [newPw, setNewPw] = useState("");
+  const [confirmPw, setConfirmPw] = useState("");
+  const [pwMsg, setPwMsg] = useState("");
+  const [pwLoading, setPwLoading] = useState(false);
 
   // Editor
   const [rows, setRows] = useState<PriceRow[]>(DEFAULT_ROWS);
@@ -104,55 +110,37 @@ export default function HomePage() {
     }
   };
 
-  const handleRegister = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoginError("");
-
-    if (!shopNameInput.trim()) {
-      setLoginError("Vui lòng nhập tên tiệm");
+  const handleChangePassword = async () => {
+    setPwMsg("");
+    if (!newPw || !confirmPw) {
+      setPwMsg("Vui lòng nhập đầy đủ");
       return;
     }
-
-    const newSlug = toSlug(shopNameInput);
-    if (!newSlug) {
-      setLoginError("Tên tiệm không hợp lệ");
+    if (newPw.length < 6) {
+      setPwMsg("Mật khẩu mới phải ít nhất 6 ký tự");
       return;
     }
-
-    // Check slug uniqueness
-    const existing = await get(ref(db, `slugs/${newSlug}`));
-    if (existing.exists()) {
-      setLoginError(
-        `Đường dẫn "${newSlug}" đã được sử dụng. Hãy chọn tên tiệm khác.`,
-      );
+    if (newPw !== confirmPw) {
+      setPwMsg("Mật khẩu xác nhận không khớp");
       return;
     }
-
-    setLoginLoading(true);
+    if (!user) return;
+    setPwLoading(true);
     try {
-      const cred = await createUserWithEmailAndPassword(auth, email, password);
-      // Create shop entry
-      await set(ref(db, `shops/${cred.user.uid}`), {
-        slug: newSlug,
-        rows: DEFAULT_ROWS,
-        shopInfo: { ...DEFAULT_SHOP_INFO, name: shopNameInput.trim() },
-        isPublic: true,
-        lastUpdate: Date.now(),
-        ownerUid: cred.user.uid,
-      });
-      // Create slug → uid lookup
-      await set(ref(db, `slugs/${newSlug}`), cred.user.uid);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "";
-      if (msg.includes("email-already-in-use")) {
-        setLoginError("Email này đã được đăng ký");
-      } else if (msg.includes("weak-password")) {
-        setLoginError("Mật khẩu phải ít nhất 6 ký tự");
-      } else {
-        setLoginError("Đăng ký thất bại. Thử lại.");
-      }
+      await updatePassword(user, newPw);
+      setPwMsg("✅ Đổi mật khẩu thành công!");
+      setNewPw("");
+      setConfirmPw("");
+      setTimeout(() => {
+        setShowChangePw(false);
+        setPwMsg("");
+      }, 2000);
+    } catch {
+      setPwMsg(
+        "Đổi mật khẩu thất bại. Hãy đăng xuất rồi đăng nhập lại và thử lần nữa.",
+      );
     } finally {
-      setLoginLoading(false);
+      setPwLoading(false);
     }
   };
 
@@ -239,14 +227,16 @@ export default function HomePage() {
       if (!currentSlug && shopInfo.name) {
         currentSlug = toSlug(shopInfo.name);
         if (currentSlug) {
-          const existing = await get(ref(db, `slugs/${currentSlug}`));
-          if (existing.exists() && existing.val() !== user.uid) {
-            alert(
-              `Đường dẫn "${currentSlug}" đã được sử dụng. Hãy đổi tên tiệm.`,
-            );
-            setSaving(false);
-            return;
+          // Nếu slug bị trùng, tự thêm số phía sau
+          let finalSlug = currentSlug;
+          let counter = 1;
+          while (true) {
+            const existing = await get(ref(db, `slugs/${finalSlug}`));
+            if (!existing.exists() || existing.val() === user.uid) break;
+            counter++;
+            finalSlug = `${currentSlug}-${counter}`;
           }
+          currentSlug = finalSlug;
           await set(ref(db, `slugs/${currentSlug}`), user.uid);
           setSlug(currentSlug);
         }
@@ -285,9 +275,9 @@ export default function HomePage() {
     return (
       <div className="admin-page">
         <div className="login-box">
-          <h2>🏆 {isRegister ? "Đăng Ký Tiệm" : "Đăng Nhập"}</h2>
+          <h2>🏆 Đăng Nhập</h2>
           <p>Hệ thống bảng giá vàng trực tuyến</p>
-          <form onSubmit={isRegister ? handleRegister : handleLogin}>
+          <form onSubmit={handleLogin}>
             {loginError && <div className="error-msg">{loginError}</div>}
             <input
               type="email"
@@ -299,50 +289,19 @@ export default function HomePage() {
             />
             <input
               type="password"
-              placeholder="Mật khẩu (tối thiểu 6 ký tự)"
+              placeholder="Mật khẩu"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
             />
-            {isRegister && (
-              <>
-                <input
-                  type="text"
-                  placeholder="Tên tiệm (VD: Hiệu Vàng Cước)"
-                  value={shopNameInput}
-                  onChange={(e) => setShopNameInput(e.target.value)}
-                  required
-                />
-                {shopNameInput && (
-                  <div className="slug-preview">
-                    URL bảng giá: <strong>/{toSlug(shopNameInput)}</strong>
-                  </div>
-                )}
-              </>
-            )}
             <button
               type="submit"
               className="btn-primary"
               disabled={loginLoading}
             >
-              {loginLoading
-                ? "Đang xử lý..."
-                : isRegister
-                  ? "Đăng Ký"
-                  : "Đăng Nhập"}
+              {loginLoading ? "Đang xử lý..." : "Đăng Nhập"}
             </button>
           </form>
-          <button
-            className="btn-toggle-mode"
-            onClick={() => {
-              setIsRegister(!isRegister);
-              setLoginError("");
-            }}
-          >
-            {isRegister
-              ? "Đã có tài khoản? Đăng nhập"
-              : "Chưa có tài khoản? Đăng ký tiệm mới"}
-          </button>
         </div>
       </div>
     );
@@ -361,11 +320,125 @@ export default function HomePage() {
         {/* Header */}
         <div className="admin-header-bar">
           <h2>⚙️ Quản Lý Bảng Giá</h2>
-          <button className="btn-logout" onClick={() => signOut(auth)}>
-            Đăng xuất
-          </button>
+          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            <div style={{ position: "relative" }}>
+              <button
+                className="btn-gear"
+                onClick={() => setShowSettings(!showSettings)}
+                title="Cài đặt"
+              >
+                ⚙
+              </button>
+              {showSettings && (
+                <div className="settings-dropdown">
+                  <button
+                    className="settings-item"
+                    onClick={() => {
+                      setShowChangePw(true);
+                      setShowSettings(false);
+                    }}
+                  >
+                    🔑 Đổi mật khẩu
+                  </button>
+                  <button
+                    className="settings-item"
+                    onClick={() => {
+                      signOut(auth);
+                      setShowSettings(false);
+                    }}
+                  >
+                    🚪 Đăng xuất
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
         <div className="admin-subtitle">{user.email}</div>
+
+        {/* Modal đổi mật khẩu */}
+        {showChangePw && (
+          <div className="modal-overlay" onClick={() => setShowChangePw(false)}>
+            <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+              <h3 style={{ color: "#ffd700", marginBottom: 16 }}>
+                🔑 Đổi mật khẩu
+              </h3>
+              <input
+                type="password"
+                placeholder="Mật khẩu mới (tối thiểu 6 ký tự)"
+                value={newPw}
+                onChange={(e) => setNewPw(e.target.value)}
+                style={{
+                  width: "100%",
+                  padding: 14,
+                  marginBottom: 12,
+                  border: "1px solid #2a2a4a",
+                  borderRadius: 8,
+                  background: "#0f3460",
+                  color: "#fff",
+                  fontSize: 16,
+                }}
+              />
+              <input
+                type="password"
+                placeholder="Nhập lại mật khẩu mới"
+                value={confirmPw}
+                onChange={(e) => setConfirmPw(e.target.value)}
+                style={{
+                  width: "100%",
+                  padding: 14,
+                  marginBottom: 12,
+                  border: "1px solid #2a2a4a",
+                  borderRadius: 8,
+                  background: "#0f3460",
+                  color: "#fff",
+                  fontSize: 16,
+                }}
+              />
+              {pwMsg && (
+                <div
+                  style={{
+                    color: pwMsg.startsWith("✅") ? "#4caf50" : "#ff6b6b",
+                    fontSize: 14,
+                    marginBottom: 12,
+                  }}
+                >
+                  {pwMsg}
+                </div>
+              )}
+              <div style={{ display: "flex", gap: 10 }}>
+                <button
+                  className="btn-primary"
+                  onClick={handleChangePassword}
+                  disabled={pwLoading}
+                  style={{ flex: 1 }}
+                >
+                  {pwLoading ? "Đang xử lý..." : "Xác nhận"}
+                </button>
+                <button
+                  onClick={() => {
+                    setShowChangePw(false);
+                    setPwMsg("");
+                    setNewPw("");
+                    setConfirmPw("");
+                  }}
+                  style={{
+                    flex: 1,
+                    padding: 14,
+                    background: "transparent",
+                    color: "#aaa",
+                    border: "1px solid #444",
+                    borderRadius: 8,
+                    cursor: "pointer",
+                    fontSize: 16,
+                  }}
+                >
+                  Hủy
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* ── Price rows ── */}
         <div className="section-title">GIÁ VÀNG</div>

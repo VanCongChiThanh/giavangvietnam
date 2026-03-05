@@ -1,7 +1,7 @@
-/node_modules
 /.next/
 /out/
 /build
+/node_modules/
 .env*.local
 .DS_Store
 *.pem
