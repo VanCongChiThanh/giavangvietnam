@@ -319,7 +319,7 @@ export default function HomePage() {
       <div className="admin-panel">
         {/* Header */}
         <div className="admin-header-bar">
-          <h2>⚙️ Quản Lý Bảng Giá</h2>
+          <h2>Quản Lý Bảng Giá</h2>
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
             <div style={{ position: "relative" }}>
               <button
