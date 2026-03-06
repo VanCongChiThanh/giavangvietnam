@@ -1,185 +1,354 @@
-# 🏆 Bảng Giá Vàng – Hệ Thống Multi-Tenant
+# 🏆 Hệ Thống Bảng Giá Vàng Trực Tuyến (Multi-Tenant Gold Price Board)
 
-Mỗi tiệm vàng đăng ký → có URL riêng để hiển thị giá (VD: `/hieu-vang-cuoc`)
+## Giới thiệu
 
-- **`/`** — Đăng nhập / Đăng ký tiệm mới + Quản lý bảng giá
-- **`/ten-tiem`** — Bảng giá công khai (TV/màn chiếu, real-time)
+Đây là hệ thống **bảng giá vàng trực tuyến dành cho các tiệm vàng**, cho phép mỗi tiệm vàng tạo và quản lý bảng giá của riêng mình và hiển thị công khai trên internet theo **thời gian thực (real-time)**.
 
-Tech stack: **Next.js 14 + Firebase Realtime Database + Firebase Auth + Firebase Storage**
+Hệ thống được thiết kế theo mô hình **Multi-Tenant**, nghĩa là **một nền tảng duy nhất phục vụ cho nhiều tiệm vàng khác nhau**, mỗi tiệm có:
 
----
+* Tài khoản quản lý riêng
+* Dữ liệu bảng giá riêng
+* URL hiển thị bảng giá riêng
 
-## 1. Tạo Firebase Project
-
-1. Vào https://console.firebase.google.com → **Add project**
-2. Đặt tên project, tắt Google Analytics (tùy chọn) → **Create project**
-
----
-
-## 2. Bật Realtime Database
-
-1. Trong Firebase Console → **Build → Realtime Database → Create Database**
-2. Chọn vị trí **asia-southeast1 (Singapore)** (gần VN, nhanh nhất)
-3. Bắt đầu ở **test mode** (tạm thời, sẽ sửa rules sau)
-
----
-
-## 3. Cấu hình Security Rules
-
-Trong Realtime Database → tab **Rules**, dán vào:
-
-```json
-{
-  "rules": {
-    "shops": {
-      "$uid": {
-        ".read": true,
-        ".write": "auth != null && auth.uid === $uid"
-      }
-    },
-    "slugs": {
-      ".read": true,
-      ".write": "auth != null"
-    }
-  }
-}
-```
-
-→ Ai cũng đọc được (bảng hiển thị). Mỗi chủ tiệm chỉ ghi được dữ liệu của mình.
-
----
-
-## 3.5 Bật Firebase Storage
-
-1. **Build → Storage → Get started** → chọn production mode → **Done**
-2. Vào tab **Rules**, sửa thành:
+Ví dụ:
 
 ```
-rules_version = '2';
-service firebase.storage {
-  match /b/{bucket}/o {
-    match /logos/{userId}/{allPaths=**} {
-      allow read: if true;
-      allow write: if request.auth != null && request.auth.uid == userId
-                   && request.resource.size < 5 * 1024 * 1024
-                   && request.resource.contentType.matches('image/.*');
-    }
-  }
-}
+/                     → Trang đăng nhập / quản lý
+/hieu-vang-cuoc      → Bảng giá công khai của tiệm
+/hieu-vang-kim-phuoc
+/hieu-vang-thanh-dat
 ```
 
-## 4. Bật Authentication
+Bảng giá có thể được mở trên:
 
-1. **Build → Authentication → Get started**
-2. Chọn tab **Sign-in method** → bật **Email/Password**
-3. Không cần tạo user thủ công — chủ tiệm tự đăng ký trên web
+* TV trong tiệm
+* màn hình LED
+* máy tính bảng
+* điện thoại
+* website
 
----
-
-## 5. Lấy Firebase Config
-
-1. **Project Settings** (biểu tượng răng cưa) → tab **General**
-2. Kéo xuống **Your apps** → click icon `</>` (Web) → đặt tên app → **Register**
-3. Copy object `firebaseConfig` (sẽ dùng ở bước 6)
+và **tự động cập nhật khi chủ tiệm thay đổi giá** mà không cần tải lại trang.
 
 ---
 
-## 6. Cấu hình môi trường local
+# Mục tiêu của hệ thống
 
-```bash
-# Trong thư mục gold-price-app
-copy .env.local.example .env.local
+Trong thực tế, nhiều tiệm vàng hiện nay vẫn sử dụng:
+
+* bảng **LED cố định**
+* bảng **ALU in sẵn**
+* thay giá **thủ công**
+
+Những phương pháp này có nhiều hạn chế:
+
+* Khó cập nhật giá nhanh
+* Không thể cập nhật từ xa
+* Không hiển thị được trên internet
+* Không có lịch sử giá
+* Không hỗ trợ nhiều màn hình
+
+Hệ thống này được xây dựng để:
+
+* **Số hoá bảng giá vàng**
+* Cho phép **cập nhật giá từ xa bằng điện thoại**
+* Hiển thị bảng giá **real-time trên nhiều thiết bị**
+* Tăng **tính chuyên nghiệp và hiện đại** cho tiệm vàng
+* Tăng **khả năng nhận diện thương hiệu**
+
+---
+
+# Lợi ích so với bảng LED / ALU truyền thống
+
+## 1. Tăng tính chuyên nghiệp
+
+Bảng giá truyền thống:
+
+* Giá phải thay thủ công
+* Không đồng bộ giữa các màn hình
+* Khó cập nhật nhanh khi giá biến động
+
+Với hệ thống này:
+
+* Chủ tiệm chỉ cần **chỉnh giá trên điện thoại**
+* Mọi màn hình hiển thị **tự động cập nhật ngay lập tức**
+* Không cần thay bảng hoặc chỉnh LED
+
+Điều này giúp:
+
+* Tiệm vàng vận hành **chuyên nghiệp hơn**
+* Thông tin **luôn chính xác và cập nhật**
+
+---
+
+## 2. Cập nhật giá từ xa
+
+Chủ tiệm có thể:
+
+* cập nhật giá tại nhà
+* cập nhật khi đi công tác
+* cập nhật ngay khi thị trường biến động
+
+Chỉ cần:
+
+```
+đăng nhập → chỉnh giá → lưu
 ```
 
-Mở `.env.local` và điền từng giá trị từ `firebaseConfig`:
+Màn hình trong tiệm sẽ **tự động thay đổi ngay lập tức**.
 
-```env
-NEXT_PUBLIC_FIREBASE_API_KEY=AIzaSy...
-NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=ten-project.firebaseapp.com
-NEXT_PUBLIC_FIREBASE_DATABASE_URL=https://ten-project-default-rtdb.asia-southeast1.firebasedatabase.app
-NEXT_PUBLIC_FIREBASE_PROJECT_ID=ten-project
-NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=ten-project.appspot.com
-NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=123456789
-NEXT_PUBLIC_FIREBASE_APP_ID=1:123456789:web:abc123
+---
+
+## 3. Công khai bảng giá cho khách hàng
+
+Hệ thống cho phép **public bảng giá ra internet**.
+
+Ví dụ:
+
+```
+https://website.com/hieu-vang-cuoc
 ```
 
-> ⚠️ `NEXT_PUBLIC_FIREBASE_DATABASE_URL` thường **không có sẵn** trong `firebaseConfig` — hãy vào
-> **Realtime Database** và copy URL ở đầu trang (dạng `https://...-default-rtdb.asia-southeast1.firebasedatabase.app`)
+Khách hàng có thể:
+
+* xem giá vàng trước khi đến tiệm
+* tra cứu trên điện thoại
+* theo dõi biến động giá
+
+Điều này giúp:
+
+* tăng **độ minh bạch**
+* tạo **niềm tin với khách hàng**
 
 ---
 
-## 7. Chạy Local
+## 4. Tăng độ nhận diện thương hiệu
 
-```bash
-cd gold-price-app
-npm install
-npm run dev
+Mỗi tiệm vàng có:
+
+* URL riêng
+* logo riêng
+* bảng giá riêng
+
+Ví dụ:
+
+```
+/hieu-vang-cuoc
 ```
 
-- Đăng nhập / Đăng ký: http://localhost:3000
-- Bảng giá (ví dụ): http://localhost:3000/hieu-vang-cuoc
+Khi khách hàng:
+
+* tìm kiếm
+* chia sẻ link
+* xem bảng giá
+
+thì **tên tiệm vàng sẽ được hiển thị liên tục**, giúp:
+
+* tăng **brand awareness**
+* tăng **nhận diện thương hiệu trên internet**
 
 ---
 
-## 8. Deploy lên Vercel
+## 5. Hiển thị trên nhiều thiết bị
 
-### Cách 1: Vercel CLI (nhanh nhất)
+Bảng giá có thể mở trên:
 
-```bash
-npm install -g vercel
-vercel
+* TV
+* màn hình LED
+* laptop
+* tablet
+* điện thoại
+
+Và hoạt động giống **bảng giá điện tử chuyên nghiệp**.
+
+---
+
+# Các chức năng chính
+
+## 1. Đăng ký tiệm vàng
+
+Chủ tiệm có thể tạo tài khoản bằng:
+
+* Email
+* Mật khẩu
+
+Thông tin đăng ký:
+
+* Tên tiệm
+* Email
+* Mật khẩu
+* Số điện thoại
+* Logo tiệm
+
+Sau khi đăng ký, hệ thống sẽ:
+
+* tạo **ID tiệm**
+* sinh **URL bảng giá**
+
+Ví dụ:
+
+```
+Tên tiệm: Hiệu Vàng Cước
+URL: /hieu-vang-cuoc
 ```
 
-Làm theo hướng dẫn, Vercel sẽ tự detect Next.js.
+---
 
-### Cách 2: GitHub + Vercel Dashboard
+# 2. Quản lý bảng giá vàng
 
-1. Push code lên GitHub
-2. Vào https://vercel.com → **New Project** → Import repo
-3. Vercel tự build và deploy
+Chủ tiệm có thể:
 
-### Thêm Environment Variables trên Vercel
+* thêm loại vàng
+* chỉnh sửa giá
+* xoá loại vàng
 
-Sau khi import project, vào **Settings → Environment Variables** và thêm toàn bộ các biến trong `.env.local` (7 biến `NEXT_PUBLIC_FIREBASE_*`).
+Ví dụ:
+
+| Loại vàng | Giá mua    | Giá bán    |
+| --------- | ---------- | ---------- |
+| SJC       | 78,000,000 | 79,000,000 |
+| 9999      | 76,000,000 | 77,000,000 |
+| 18K       | 55,000,000 | 57,000,000 |
+
+Sau khi nhấn **Lưu**, hệ thống sẽ cập nhật ngay.
 
 ---
 
-## Cách sử dụng
+# 3. Cập nhật giá theo thời gian thực
 
-### Đăng ký tiệm mới
+Hệ thống sử dụng **Realtime Database**.
 
-1. Vào `https://your-app.vercel.app/`
-2. Nhấn **Chưa có tài khoản? Đăng ký tiệm mới**
-3. Nhập email, mật khẩu, tên tiệm → hệ thống tạo URL tự động
-4. VD: Tên tiệm "Hiệu Vàng Cước" → URL `/hieu-vang-cuoc`
+Khi giá được thay đổi:
 
-### Cập nhật giá hàng ngày
+1. dữ liệu được ghi vào database
+2. mọi thiết bị đang mở bảng giá nhận sự kiện
+3. bảng giá tự động cập nhật
 
-1. Vào `/` trên điện thoại → đăng nhập
-2. Sửa giá, thêm/xóa loại vàng, đổi logo...
-3. Nhấn **Lưu & Cập Nhật Ngay**
-4. Màn hình TV (mở `/hieu-vang-cuoc`) tự cập nhật real-time
-
-### Bảng hiển thị
-
-| URL         | Dùng cho                   |
-| ----------- | -------------------------- |
-| `/`         | Chủ tiệm đăng nhập quản lý |
-| `/ten-tiem` | TV/màn chiếu hiển thị giá  |
+➡ Không cần refresh trang.
 
 ---
 
-## Tính năng
+# 4. Trang bảng giá công khai
 
-- ✅ Multi-tenant: nhiều tiệm, mỗi tiệm 1 URL riêng
-- ✅ Real-time: cập nhật giá từ xa, không cần reload
-- ✅ Upload logo trực tiếp (Firebase Storage)
-- ✅ Thêm / xóa loại vàng linh hoạt
-- ✅ Sửa tên tiệm, số điện thoại
-- ✅ Công khai / Riêng tư: chọn ai được xem bảng giá
-- ✅ Bảo mật: mỗi chủ tiệm chỉ sửa được dữ liệu của mình
+Mỗi tiệm có một trang bảng giá riêng:
 
-## Tính năng thêm sau
+```
+/ten-tiem
+```
 
-- [ ] Chọn theme màu sắc khác
-- [ ] Lịch sử cập nhật giá
+Trang này hiển thị:
+
+* logo tiệm
+* tên tiệm
+* số điện thoại
+* bảng giá vàng
+* thời gian cập nhật gần nhất
+
+Thiết kế bảng lớn để:
+
+* dễ đọc
+* phù hợp hiển thị trên TV
+
+---
+
+# 5. Upload logo tiệm vàng
+
+Chủ tiệm có thể:
+
+* tải lên logo
+* thay đổi logo bất cứ lúc nào
+
+Logo sẽ hiển thị trên bảng giá giúp:
+
+* tăng nhận diện thương hiệu
+* tạo sự chuyên nghiệp.
+
+---
+
+# 6. Lịch sử cập nhật giá
+
+Hệ thống lưu lại mỗi lần thay đổi giá:
+
+* thời gian cập nhật
+* giá cũ
+* giá mới
+
+Điều này giúp:
+
+* theo dõi biến động giá
+* tra cứu lịch sử giá
+
+---
+
+# Kiến trúc công nghệ
+
+## Frontend
+
+* Next.js 14
+* React
+* TailwindCSS
+
+## Backend / Cloud
+
+* Firebase Realtime Database
+* Firebase Authentication
+* Firebase Storage
+
+## Deploy
+
+* Vercel
+
+---
+
+# Kiến trúc hệ thống
+
+```
+User (Chủ tiệm)
+        │
+        │ chỉnh giá
+        ▼
+Next.js Web App
+        │
+        ▼
+Firebase Realtime Database
+        │
+        ▼
+TV / Màn hình / Điện thoại
+(tự động cập nhật)
+```
+
+---
+
+# Tính năng nổi bật
+
+* Multi-tenant (nhiều tiệm vàng)
+* Real-time update
+* URL riêng cho mỗi tiệm
+* Upload logo
+* Quản lý bảng giá linh hoạt
+* Công khai hoặc riêng tư bảng giá
+* Lịch sử cập nhật giá
+
+---
+
+# Khả năng mở rộng
+
+Trong tương lai hệ thống có thể phát triển thêm:
+
+* biểu đồ giá vàng
+* nhiều theme bảng giá
+* API giá vàng
+* quảng cáo trên bảng giá
+* kết nối nhiều chi nhánh tiệm vàng
+
+---
+
+# Ý nghĩa thực tế
+
+Hệ thống giúp các tiệm vàng:
+
+* **chuyển đổi số trong quản lý bảng giá**
+* **giảm thao tác thủ công**
+* **tăng tính chuyên nghiệp**
+* **tăng khả năng tiếp cận khách hàng online**
+
+Đây có thể phát triển thành **nền tảng SaaS cung cấp bảng giá vàng cho nhiều tiệm vàng trên toàn quốc**.
