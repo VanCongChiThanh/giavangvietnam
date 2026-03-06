@@ -64,6 +64,7 @@ export default function HomePage() {
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [showShopInfo, setShowShopInfo] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Auth listener
@@ -319,7 +320,7 @@ export default function HomePage() {
       <div className="admin-panel">
         {/* Header */}
         <div className="admin-header-bar">
-          <h2>Quản Lý Bảng Giá</h2>
+          <h2>⚙️ Quản Lý Bảng Giá</h2>
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
             <div style={{ position: "relative" }}>
               <button
@@ -481,60 +482,76 @@ export default function HomePage() {
           + Thêm loại vàng
         </button>
 
-        {/* ── Shop info ── */}
-        <div className="section-title">THÔNG TIN TIỆM</div>
+        {/* ── Shop info (collapsible) ── */}
+        <button
+          className="btn-toggle-shop-info"
+          onClick={() => setShowShopInfo((v) => !v)}
+          type="button"
+        >
+          {showShopInfo ? "▲ Ẩn thông tin tiệm" : "✏️ Chỉnh sửa thông tin tiệm"}
+        </button>
 
-        <div className="info-row">
-          <label>Tên tiệm / Công ty</label>
-          <input
-            value={shopInfo.name}
-            onChange={(e) => setShopField("name", e.target.value)}
-          />
-        </div>
-        <div className="info-row">
-          <label>Số điện thoại 1</label>
-          <input
-            value={shopInfo.phone1}
-            onChange={(e) => setShopField("phone1", e.target.value)}
-          />
-        </div>
-        <div className="info-row">
-          <label>Số điện thoại 2</label>
-          <input
-            value={shopInfo.phone2}
-            onChange={(e) => setShopField("phone2", e.target.value)}
-          />
-        </div>
+        {showShopInfo && (
+          <div className="shop-info-collapse">
+            <div className="section-title">THÔNG TIN TIỆM</div>
 
-        {/* Logo upload */}
-        <div className="info-row">
-          <label>Logo tiệm</label>
-          <div className="logo-upload-area">
-            {shopInfo.logoUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={shopInfo.logoUrl} alt="Logo" className="logo-preview" />
-            )}
-            <button
-              className="btn-add-row"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={uploading}
-              type="button"
-            >
-              {uploading
-                ? "Đang tải lên..."
-                : shopInfo.logoUrl
-                  ? "Đổi logo"
-                  : "📷 Tải logo lên"}
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handleLogoUpload}
-              style={{ display: "none" }}
-            />
+            <div className="info-row">
+              <label>Tên tiệm / Công ty</label>
+              <input
+                value={shopInfo.name}
+                onChange={(e) => setShopField("name", e.target.value)}
+              />
+            </div>
+            <div className="info-row">
+              <label>Số điện thoại 1</label>
+              <input
+                value={shopInfo.phone1}
+                onChange={(e) => setShopField("phone1", e.target.value)}
+              />
+            </div>
+            <div className="info-row">
+              <label>Số điện thoại 2</label>
+              <input
+                value={shopInfo.phone2}
+                onChange={(e) => setShopField("phone2", e.target.value)}
+              />
+            </div>
+
+            {/* Logo upload */}
+            <div className="info-row">
+              <label>Logo tiệm</label>
+              <div className="logo-upload-area">
+                {shopInfo.logoUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={shopInfo.logoUrl}
+                    alt="Logo"
+                    className="logo-preview"
+                  />
+                )}
+                <button
+                  className="btn-add-row"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploading}
+                  type="button"
+                >
+                  {uploading
+                    ? "Đang tải lên..."
+                    : shopInfo.logoUrl
+                      ? "Đổi logo"
+                      : "📷 Tải logo lên"}
+                </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleLogoUpload}
+                  style={{ display: "none" }}
+                />
+              </div>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* ── Visibility toggle ── */}
         <div className="section-title">CÀI ĐẶT HIỂN THỊ</div>
@@ -553,10 +570,17 @@ export default function HomePage() {
           </label>
         </div>
 
-        {/* ── Save ── */}
-        <button className="btn-save" onClick={handleSave} disabled={saving}>
-          {saving ? "Đang lưu..." : "💾 Lưu & Cập Nhật Ngay"}
-        </button>
+        {/* ── Save & Reset ── */}
+        <div style={{ display: "flex", gap: 12 }}>
+          <button
+            className="btn-save"
+            onClick={handleSave}
+            disabled={saving}
+            style={{ flex: 1 }}
+          >
+            {saving ? "Đang lưu..." : "💾 Lưu & Cập Nhật Ngay"}
+          </button>
+        </div>
 
         {saveSuccess && (
           <div className="success-msg">
