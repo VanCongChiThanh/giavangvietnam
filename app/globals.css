@@ -595,3 +595,55 @@
   width: 100%;
   max-width: 400px;
 }
+
+/* ═══════════════════════════════════════
+   MOBILE RESPONSIVENESS
+═══════════════════════════════════════ */
+@media (max-width: 768px) {
+  .board-header {
+    padding: 10px;
+  }
+  
+  .board-header-top {
+    flex-direction: column;
+    gap: 12px;
+  }
+  
+  .board-logo, .board-logo-placeholder {
+    width: 80px;
+  }
+  
+  .board-shop-name {
+    font-size: 16px;
+  }
+  
+  .board-title {
+    font-size: 24px;
+  }
+  
+  .board-phone-box {
+    text-align: center;
+    font-size: 14px;
+    flex-direction: row;
+    gap: 15px;
+  }
+  
+  .board-time-info {
+    font-size: 13px;
+  }
+  
+  .board-table th {
+    font-size: 14px;
+    padding: 8px;
+  }
+  
+  .board-table .td-type {
+    font-size: 16px;
+    padding: 10px;
+  }
+  
+  .board-table .td-price {
+    font-size: 24px;
+    padding: 10px;
+  }
+}
