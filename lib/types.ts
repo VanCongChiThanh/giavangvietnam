@@ -37,3 +37,14 @@ export function toSlug(text: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 }
+
+/** Format price with spaces as thousand separators. Removes any typed dots or commas first. */
+export function formatPrice(value: string): string {
+  if (!value) return "";
+  const isNumeric = /^[\d.,\s]+$/.test(value);
+  if (isNumeric) {
+    const rawDigits = value.replace(/[.,\s]/g, "");
+    return rawDigits.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  }
+  return value;
+}

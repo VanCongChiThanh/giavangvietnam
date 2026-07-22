@@ -19,7 +19,7 @@ import {
 } from "firebase/database";
 import { auth, db } from "@/lib/firebase";
 import type { PriceRow, ShopInfo, ShopData } from "@/lib/types";
-import { toArray, toSlug } from "@/lib/types";
+import { toArray, toSlug, formatPrice } from "@/lib/types";
 
 // ─── Defaults ────────────────────────────────────────────────────────────────
 
@@ -458,12 +458,12 @@ export default function HomePage() {
               placeholder="Tên loại vàng"
             />
             <input
-              value={row.mua}
+              value={formatPrice(row.mua)}
               onChange={(e) => setRowField(i, "mua", e.target.value)}
               placeholder="Mua"
             />
             <input
-              value={row.ban}
+              value={formatPrice(row.ban)}
               onChange={(e) => setRowField(i, "ban", e.target.value)}
               placeholder="Bán"
             />

@@ -10,7 +10,7 @@ import {
 } from "firebase/auth";
 import { db, auth } from "@/lib/firebase";
 import type { PriceRow, ShopInfo, ShopData } from "@/lib/types";
-import { toArray } from "@/lib/types";
+import { toArray, formatPrice } from "@/lib/types";
 
 type Status = "loading" | "not-found" | "private" | "ok";
 
@@ -226,8 +226,8 @@ export default function ShopDisplayPage() {
           {rows.map((row: PriceRow, i: number) => (
             <tr key={i}>
               <td className="td-type">{row.label}</td>
-              <td className="td-price">{row.mua}</td>
-              <td className="td-price">{row.ban}</td>
+              <td className="td-price">{formatPrice(row.mua)}</td>
+              <td className="td-price">{formatPrice(row.ban)}</td>
             </tr>
           ))}
         </tbody>
