@@ -86,11 +86,12 @@
 
 .board-table th {
   background: #ffd700;
-  color: #5c0000;
+  color: #8b0000;
   font-weight: bold;
   font-size: 30px;
   padding: 15px;
   border: 2px solid #8b0000;
+  text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.3);
 }
 
 .board-table .td-type {
@@ -101,6 +102,7 @@
   font-size: 33px;
   color: #fff;
   background: #800000;
+  text-transform: uppercase;
 }
 
 .board-table .td-price {
@@ -243,6 +245,7 @@
 
 .price-row input:first-child {
   text-align: left;
+  text-transform: uppercase;
 }
 .price-row input:focus {
   outline: 2px solid #ffd700;
